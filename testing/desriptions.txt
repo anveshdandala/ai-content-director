@@ -1,0 +1,19 @@
+Why this works well for the classifier and agents:
+
+Signal  ==	What it triggers
+"cinematic first-person POV"  ==  creator_type: filmmaker, tone: cinematic
+"reel", "golden hour", "no talking"	== content_type: original_video, platform: instagram
+"serene, immersive, awe-inspiring" ==  goal: artistic_expression
+Specific visual details (dappled sunlight, colour palette)	==  Validation agent scores composition + lighting accurately
+No product, no CTA	== Classifier won't drift toward brand or educator
+Platform: Instagram Reels
+
+Content type: Video/Reel
+
+That combination will make the guiding agent focus on shot pacing, colour grading advice, and music tone — and the validation agent will critique the actual visual quality of the frames rather than giving you generic "add a CTA" advice.
+
+generative model : Car driving through jungle road at sunset, POV from inside, golden light through the trees
+validation model : Opens with a first-person POV through the windshield as the car enters the jungle road — trees closing in on both sides. The shot slowly drifts to the side window, revealing the jungle canopy up close with golden light filtering through the leaves. Cuts to the rear-view mirror showing the sunset burning behind us through the treeline. The lighting throughout is natural golden hour — warm, soft, and unforced. No stabilisation, no edits yet. Raw footage, handheld feel.
+
+
+

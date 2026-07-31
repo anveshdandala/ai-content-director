@@ -1,0 +1,249 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Agent Workflow</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.6; background: #fff; color: #1f2328; padding: 32px 16px 48px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: #57606a; font-size: 13px; margin-bottom: 32px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 28px 0 12px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+  h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: #1f2328; }
+
+  /* ── shared layer pill ── */
+  .layer { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+  .badge { min-width: 106px; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; padding: 3px 10px; border-radius: 4px; flex-shrink: 0; margin-top: 2px; }
+  .badge.route    { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  .badge.classify { background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; }
+  .badge.agent    { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .badge.model    { background: #fdf4ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+  .badge.llm      { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+  .badge.parse    { background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; }
+
+  .body { flex: 1; }
+  .body p  { margin: 0; color: #1f2328; }
+  .body .note { font-size: 12px; color: #57606a; margin-top: 2px; }
+  .body code { font-family: ui-monospace, monospace; font-size: 12px; background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 3px; padding: 1px 4px; }
+
+  /* ── connector arrow ── */
+  .arrow { text-align: center; color: #adb5bd; font-size: 16px; margin: 2px 0 2px 59px; }
+
+  /* ── branch block ── */
+  .branch-wrap { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .branch-header { background: #f7f8fa; font-size: 12px; font-weight: 600; color: #57606a; padding: 6px 12px; border-bottom: 1px solid #e5e7eb; }
+  .branch-body { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; }
+  .branch-col { padding: 12px; border-right: 1px solid #e5e7eb; }
+  .branch-col:last-child { border-right: none; }
+  .branch-col h3 { font-size: 12px; color: #57606a; font-weight: 600; margin-bottom: 8px; }
+  .branch-col ul { list-style: none; padding: 0; }
+  .branch-col ul li { font-size: 12px; color: #1f2328; padding: 2px 0; }
+  .branch-col ul li::before { content: "→ "; color: #adb5bd; }
+
+  /* ── shared bottom ── */
+  .shared-section { border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin: 8px 0; background: #f7f8fa; }
+  .shared-section h3 { font-size: 12px; font-weight: 600; color: #57606a; margin-bottom: 8px; }
+  .shared-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 2px 10px; color: #57606a; }
+
+  /* ── class table ── */
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+  th { background: #f7f8fa; text-align: left; padding: 7px 10px; font-weight: 600; border: 1px solid #e5e7eb; color: #57606a; font-size: 12px; }
+  td { padding: 7px 10px; border: 1px solid #e5e7eb; vertical-align: top; }
+  td code { font-family: ui-monospace, monospace; font-size: 11px; background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 3px; padding: 1px 4px; }
+  tr:nth-child(even) td { background: #fafafa; }
+
+  .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #57606a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AI Service — Agent Workflow</h1>
+  <p class="subtitle">Two endpoints, one classifier, three agent classes — how a request travels from HTTP to LLM and back.</p>
+
+  
+  <h2>Shared: Every Request</h2>
+
+  <div class="layer">
+    <span class="badge route">Route</span>
+    <div class="body">
+      <p><code>POST /guide</code> or <code>POST /validate</code></p>
+      <p class="note">Pydantic model validates and normalises the camelCase JSON body. Guards 400 if no content is present.</p>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  <div class="layer">
+    <span class="badge classify">Classify</span>
+    <div class="body">
+      <p><code>classify_intent(user_input, platform_hint, content_type_hint)</code></p>
+      <p class="note">One cheap LLM call (generation model, text-only). Returns 5-key dict: <code>creator_type</code>, <code>content_type</code>, <code>platform</code>, <code>goal</code>, <code>tone</code>. Any failure silently returns <code>DEFAULT_CONTEXT</code> — never blocks the pipeline.</p>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  <div class="layer">
+    <span class="badge classify">Classify</span>
+    <div class="body">
+      <p><code>build_context_block(context)</code> is called later inside each prompt builder</p>
+      <p class="note">Looks up <code>CREATOR_GUIDANCE</code>, <code>PLATFORM_GUIDANCE</code>, <code>GOAL_GUIDANCE</code> tables and renders a text block prepended to every downstream prompt. This is the primary output-quality lever.</p>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  
+  <div class="branch-wrap">
+    <div class="branch-header">Route splits here — which endpoint?</div>
+    <div class="branch-body">
+
+      
+      <div class="branch-col">
+        <h3>POST /guide</h3>
+        <ul>
+          <li><code>GuidingAgent.run()</code></li>
+          <li><code>build_guide_prompt()</code></li>
+          <li>Single LLM call (generation model)</li>
+          <li><code>parse_json_response()</code></li>
+          <li>Returns <code>{ guide, model, source }</code></li>
+        </ul>
+      </div>
+
+      
+      <div class="branch-col">
+        <h3>POST /validate — image / text</h3>
+        <ul>
+          <li><code>ValidationAgent.run()</code></li>
+          <li><code>build_critique_prompt()</code></li>
+          <li>Single LLM call (validation model)</li>
+          <li>Images passed as base64 list if present</li>
+          <li><code>_sanitize_feedback()</code></li>
+          <li>Returns standard review shape</li>
+        </ul>
+      </div>
+
+      
+      <div class="branch-col">
+        <h3>POST /validate — video</h3>
+        <ul>
+          <li>Download to temp file</li>
+          <li><code>extract_key_frames()</code> → 4–15 frames scaled by duration</li>
+          <li><code>ValidationAgent.run_video()</code></li>
+          <li>Pass 1: per-frame loop with rolling context</li>
+          <li>Pass 2: holistic summary (first frame + all notes)</li>
+          <li>Pass 3: standard review shape</li>
+          <li>Temp file deleted in <code>finally</code></li>
+          <li>Returns review + <code>videoAnalysis</code> + <code>frameAnalysis</code></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  
+  <div class="layer">
+    <span class="badge model">LLM Client</span>
+    <div class="body">
+      <p><code>get_llm_agent(purpose)</code> → <code>OllamaAgent</code> or <code>GraniteAgent</code></p>
+      <p class="note">Purpose is <code>"generation"</code> or <code>"validation"</code> — resolves to the matching model env var. Both implement <code>BaseAgent.generate(prompt, images)</code>.</p>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  <div class="layer">
+    <span class="badge llm">Ollama / watsonx</span>
+    <div class="body">
+      <p>HTTP POST to local Ollama <code>/api/generate</code> or IBM watsonx <code>ModelInference.generate_text()</code></p>
+      <p class="note">OllamaAgent has three fallback paths: 404 (model not pulled) → default model; 400 (vision unsupported) → retry without images; URLError/timeout → default model. All via <code>_make_request()</code> + <code>_fallback_to_default()</code>.</p>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  <div class="layer">
+    <span class="badge parse">Parse</span>
+    <div class="body">
+      <p><code>parse_json_response(raw_text)</code></p>
+      <p class="note">Handles markdown fences (<code>```json</code>), bare JSON, and brace-extraction fallback. Raises <code>JSONDecodeError</code> only if all three strategies fail — the agent catches it and raises <code>ValueError</code> for the route to convert to HTTP 422.</p>
+    </div>
+  </div>
+
+  
+  <h2>Class &amp; File Reference</h2>
+  <table>
+    <tr>
+      <th>Class / Function</th>
+      <th>File</th>
+      <th>Responsibility</th>
+    </tr>
+    <tr>
+      <td><code>BaseAgent</code></td>
+      <td><code>agents/base.py</code></td>
+      <td>ABC — defines <code>model_name</code>, <code>model_source</code>, <code>generate()</code></td>
+    </tr>
+    <tr>
+      <td><code>parse_json_response()</code></td>
+      <td><code>agents/base.py</code></td>
+      <td>Cleans LLM output; fence → bare JSON → brace-extract fallback</td>
+    </tr>
+    <tr>
+      <td><code>OllamaAgent</code></td>
+      <td><code>agents/llm_client.py</code></td>
+      <td>urllib HTTP to local Ollama; <code>_make_request()</code>, <code>_fallback_to_default()</code></td>
+    </tr>
+    <tr>
+      <td><code>GraniteAgent</code></td>
+      <td><code>agents/llm_client.py</code></td>
+      <td>ibm-watsonx-ai ModelInference wrapper; dynamic import avoids hard dep</td>
+    </tr>
+    <tr>
+      <td><code>get_llm_agent(purpose)</code></td>
+      <td><code>agents/llm_client.py</code></td>
+      <td>Factory — reads <code>LLM_PROVIDER</code> env var, resolves per-purpose model name</td>
+    </tr>
+    <tr>
+      <td><code>classify_intent()</code></td>
+      <td><code>agents/context_classifier.py</code></td>
+      <td>One LLM call → 5-key context dict; non-fatal, returns DEFAULT_CONTEXT on error</td>
+    </tr>
+    <tr>
+      <td><code>build_context_block()</code></td>
+      <td><code>agents/context_classifier.py</code></td>
+      <td>Renders guidance tables into a prompt block prepended by every prompt builder</td>
+    </tr>
+    <tr>
+      <td><code>GuidingAgent</code></td>
+      <td><code>agents/guiding_agent.py</code></td>
+      <td>Orchestrates /guide: prompt → LLM → parse → return dict</td>
+    </tr>
+    <tr>
+      <td><code>ValidationAgent</code></td>
+      <td><code>agents/validation_agent.py</code></td>
+      <td>Orchestrates /validate: image/text path (<code>run()</code>) and video path (<code>run_video()</code>)</td>
+    </tr>
+    <tr>
+      <td><code>extract_key_frames()</code></td>
+      <td><code>agents/video_analyzer.py</code></td>
+      <td>cv2 frame extraction, count scales with duration (4–15 frames)</td>
+    </tr>
+    <tr>
+      <td>Prompt builders</td>
+      <td><code>agents/prompts/</code></td>
+      <td><code>build_guide_prompt</code>, <code>build_critique_prompt</code>, <code>build_video_review_prompt</code>, <code>build_frame_prompt</code>, <code>build_summary_prompt</code></td>
+    </tr>
+  </table>
+
+  
+  <h2>LLM Call Budget Per Request</h2>
+  <table>
+    <tr><th>Endpoint</th><th>Input mode</th><th>LLM calls</th><th>Notes</th></tr>
+    <tr><td><code>POST /guide</code></td><td>any</td><td>2</td><td>1 classifier + 1 guide generation</td></tr>
+    <tr><td><code>POST /validate</code></td><td>text / image</td><td>2</td><td>1 classifier + 1 critique</td></tr>
+    <tr><td><code>POST /validate</code></td><td>video</td><td>2 + N + 2</td><td>1 classifier + N per-frame + 1 summary + 1 review (N = 4–15)</td></tr>
+  </table>
+
+  <div class="footer">Made with IBM Bob</div>
+</div>
+</body>
+</html>

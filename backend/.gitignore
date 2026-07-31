@@ -1,0 +1,4 @@
+.prisma/
+
+.env
+node_modules/

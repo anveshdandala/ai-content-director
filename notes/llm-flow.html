@@ -1,0 +1,404 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LLM Flow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1f2328;
+    background: #ffffff;
+    padding: 32px 16px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { color: #57606a; margin-bottom: 32px; font-size: 13px; }
+
+  /* Phase blocks */
+  .phase { margin-bottom: 28px; }
+  .phase-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #57606a;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  /* Step rows */
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #3b82d4;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .step-num.green  { background: #16a34a; }
+  .step-num.purple { background: #7c5cd8; }
+  .step-num.gray   { background: #57606a; }
+  .step-num.orange { background: #c2410c; }
+
+  .step-body { flex: 1; }
+  .step-title { font-weight: 600; margin-bottom: 2px; }
+  .step-desc { color: #57606a; font-size: 13px; }
+
+  /* Code pill */
+  code {
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: #1f2328;
+  }
+
+  /* Flow arrow */
+  .arrow {
+    text-align: center;
+    color: #57606a;
+    font-size: 18px;
+    margin: -4px 0 8px 38px;
+    line-height: 1;
+  }
+
+  /* Actor badges */
+  .actor {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 10px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .actor.browser   { background: #dbeafe; color: #1d4ed8; }
+  .actor.nextjs    { background: #fef9c3; color: #92400e; }
+  .actor.backend   { background: #dcfce7; color: #15803d; }
+  .actor.aiservice { background: #fce7f3; color: #9d174d; }
+  .actor.ollama    { background: #ede9fe; color: #6d28d9; }
+  .actor.watsonx   { background: #fee2e2; color: #b91c1c; }
+  .actor.db        { background: #f0fdf4; color: #166534; }
+
+  /* Token/detail box */
+  .token-box {
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .token-box .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #57606a;
+    margin-bottom: 4px;
+  }
+  .token-row { display: flex; gap: 8px; margin-bottom: 3px; align-items: baseline; }
+  .token-key { font-weight: 600; min-width: 160px; }
+  .token-val { color: #57606a; }
+
+  /* Rule box */
+  .rule-box {
+    background: #f7f8fa;
+    border-left: 3px solid #3b82d4;
+    border-radius: 0 6px 6px 0;
+    padding: 10px 14px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #57606a;
+  }
+  .rule-box strong { color: #1f2328; }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 2px dashed #e5e7eb;
+    margin: 24px 0;
+  }
+
+  /* Files table */
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th { text-align: left; font-weight: 600; padding: 6px 10px; background: #f7f8fa; border-bottom: 1px solid #e5e7eb; }
+  td { padding: 6px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  td:first-child { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e7eb;
+    text-align: center;
+    font-size: 12px;
+    color: #57606a;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>LLM Flow</h1>
+  <p class="subtitle">AI Content Director — how requests reach the model and come back</p>
+
+
+  <!-- ─── PHASE A: Guide flow ─────────────────────────────────────────────── -->
+  <div class="phase">
+    <div class="phase-label">Phase A — Creative Guide (POST /guide)</div>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor browser">Browser</span> User submits idea, content type, platform</div>
+        <div class="step-desc">The home page form collects three fields and POSTs to the Next.js proxy at <code>/api/guide</code>.</div>
+        <div class="token-box">
+          <div class="label">POST /api/guide</div>
+          <div class="token-row"><span class="token-key">idea:</span><span class="token-val">"motivational fitness reel"</span></div>
+          <div class="token-row"><span class="token-key">contentType:</span><span class="token-val">"Reel"</span></div>
+          <div class="token-row"><span class="token-key">platform:</span><span class="token-val">"Instagram"</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor nextjs">Next.js Route Handler</span> Proxies to Express backend</div>
+        <div class="step-desc">The catch-all <code>app/api/[...path]/route.ts</code> forwards the request to <code>http://localhost:5000/api/guide</code>, injecting the app JWT into <code>Authorization</code>.</div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num green">3</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor backend">Backend</span> <code>generateGuide</code> controller forwards to AI service</div>
+        <div class="step-desc">After the <code>authenticate</code> middleware confirms the JWT, the controller makes a second <code>fetch</code> to <code>http://localhost:8000/guide</code> — the FastAPI service. No transformation, just pass-through.</div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num green">4</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor aiservice">AI Service</span> <code>GuidingAgent.run()</code> builds and sends the prompt</div>
+        <div class="step-desc"><code>_build_prompt()</code> interpolates idea, contentType, and platform into a system prompt instructing the model to return a strict JSON shape. The prompt ends with <em>"Return ONLY the JSON object — no markdown fences, no explanation."</em></div>
+        <div class="token-box">
+          <div class="label">Prompt structure</div>
+          <div class="token-row"><span class="token-key">Role framing:</span><span class="token-val">expert content strategist + creative director</span></div>
+          <div class="token-row"><span class="token-key">User input:</span><span class="token-val">idea / contentType / platform</span></div>
+          <div class="token-row"><span class="token-key">Output schema:</span><span class="token-val">title, hook, sections[], cta, hashtags[], estimated_length</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num green">5</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor ollama">Ollama / watsonx</span> Model generates JSON response</div>
+        <div class="step-desc">
+          <strong>Default (Ollama):</strong> <code>OllamaAgent</code> POSTs to <code>http://localhost:11434/api/generate</code> using the configured model (default <code>granite4.1:3b</code>). <code>stream: false</code>, temperature 0.7.<br />
+          <strong>Cloud (watsonx):</strong> <code>GraniteAgent</code> calls IBM Granite 3.3 8B Instruct via <code>ibm-watsonx-ai</code>.
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num green">6</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor aiservice">AI Service</span> <code>parse_json_response()</code> cleans and parses the output</div>
+        <div class="step-desc">Strips any markdown code fences the model may have added despite instructions. Falls back to brace-extraction (<code>find("{") … rfind("}")</code>) if straight parsing fails. Raises <code>ValueError</code> if all strategies fail.</div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num">7</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor backend">Backend</span> Persists generation + returns to browser</div>
+        <div class="step-desc">On success, the backend writes a <code>Generation</code> row (<code>type: "guide"</code>, <code>userId</code>, JSON-encoded input and output) to Postgres, then relays the AI service response back through the proxy to the browser.</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ─── PHASE B: Validate flow ──────────────────────────────────────────── -->
+  <div class="phase">
+    <div class="phase-label">Phase B — Creative Validation (POST /validate)</div>
+
+    <div class="step">
+      <div class="step-num purple">8</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor browser">Browser</span> User submits draft description + optional image</div>
+        <div class="step-desc">Image is either a Cloudflare R2 public URL (uploaded earlier via <code>POST /api/get-upload-url</code>) or a raw base64 string. Both are sent as <code>imageBase64</code> in the body.</div>
+        <div class="token-box">
+          <div class="label">POST /api/validate</div>
+          <div class="token-row"><span class="token-key">draftDescription:</span><span class="token-val">"My reel opening shot, golden hour…"</span></div>
+          <div class="token-row"><span class="token-key">imageBase64:</span><span class="token-val">https://… or data:image/…;base64,…</span></div>
+          <div class="token-row"><span class="token-key">mimeType:</span><span class="token-val">"image/jpeg"</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num purple">9</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor aiservice">AI Service</span> <code>get_image_base64()</code> normalises the image</div>
+        <div class="step-desc">
+          If <code>imageBase64</code> starts with <code>http://</code> or <code>https://</code>, the service downloads the image itself and re-encodes it as base64.<br />
+          If it's already base64 with a data-URL prefix (<code>data:image/…;base64,</code>), the prefix is stripped.<br />
+          The clean base64 string is then passed to the model.
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num purple">10</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor aiservice">AI Service</span> <code>ValidationAgent.run()</code> builds and sends the prompt</div>
+        <div class="step-desc">Prompt frames the model as an expert film director reviewing a social-media draft. If an image was supplied, the clause <em>"The user has uploaded a screenshot/frame of their draft"</em> is appended. The image bytes are sent alongside via Ollama's <code>images</code> field.</div>
+        <div class="token-box">
+          <div class="label">Expected JSON output schema</div>
+          <div class="token-row"><span class="token-key">scores:</span><span class="token-val">composition, lighting, hook, pacing (letter grades)</span></div>
+          <div class="token-row"><span class="token-key">feedback:</span><span class="token-val">whatIsWorking, areasToImprove, directorNotes</span></div>
+          <div class="token-row"><span class="token-key">captions:</span><span class="token-val">[ { text, vibe }, … ]</span></div>
+          <div class="token-row"><span class="token-key">hashtags:</span><span class="token-val">[ "tag1", … ]</span></div>
+          <div class="token-row"><span class="token-key">postingStrategy:</span><span class="token-val">{ bestTime, rationale }</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num purple">11</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor ollama">Ollama / watsonx</span> Vision-capable model scores the draft</div>
+        <div class="step-desc">
+          Configured via <code>OLLAMA_VALIDATION_MODEL</code> (separate from the generation model). A vision model (e.g. <code>llava</code>) is expected here to read the image.<br />
+          <strong>Fallback behaviour:</strong> if the validation model returns HTTP 404 (not pulled) or HTTP 400 (text-only model, can't accept images), <code>OllamaAgent</code> automatically retries with the default <code>OLLAMA_MODEL</code> without the image bytes.
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num purple">12</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor aiservice">AI Service</span> Sanitises feedback fields before returning</div>
+        <div class="step-desc">If the model returns any <code>feedback</code> value as a list instead of a string (common model error), <code>ValidationAgent</code> joins the list items into a single string before sending the response. This keeps the schema consistent for the frontend.</div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num gray">13</div>
+      <div class="step-body">
+        <div class="step-title"><span class="actor backend">Backend</span> Persists validation record + returns to browser</div>
+        <div class="step-desc">Writes a <code>Generation</code> row (<code>type: "validate"</code>). The stored <code>input</code> includes <code>hasImage: true/false</code> and, if the image was a URL, stores the URL — raw base64 is never persisted to the database.</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ─── PHASE C: Provider selection ────────────────────────────────────── -->
+  <div class="phase">
+    <div class="phase-label">Phase C — Provider selection (how the model is chosen)</div>
+
+    <div class="step">
+      <div class="step-num orange">A</div>
+      <div class="step-body">
+        <div class="step-title"><code>get_llm_agent(purpose)</code> factory in <code>llm_client.py</code></div>
+        <div class="step-desc">Called by both <code>GuidingAgent</code> and <code>ValidationAgent</code> on construction. <code>purpose</code> is <code>"generation"</code> or <code>"validation"</code>.</div>
+        <div class="token-box">
+          <div class="label">Selection logic</div>
+          <div class="token-row"><span class="token-key">LLM_PROVIDER=watsonx</span><span class="token-val">→ GraniteAgent (IBM Granite 3.3 8B via watsonx)</span></div>
+          <div class="token-row"><span class="token-key">purpose="generation"</span><span class="token-val">→ OllamaAgent(OLLAMA_GENERATION_MODEL)</span></div>
+          <div class="token-row"><span class="token-key">purpose="validation"</span><span class="token-val">→ OllamaAgent(OLLAMA_VALIDATION_MODEL)</span></div>
+          <div class="token-row"><span class="token-key">fallback</span><span class="token-val">→ OllamaAgent(OLLAMA_MODEL)</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="step">
+      <div class="step-num orange">B</div>
+      <div class="step-body">
+        <div class="step-title">Model + source are echoed back to the browser</div>
+        <div class="step-desc">The guide response includes <code>model</code> (e.g. <code>"granite4.1:3b"</code>) and <code>source</code> (e.g. <code>"ollama"</code> or <code>"watsonx"</code>), which the frontend can display to the user. The validate endpoint does not echo these fields.</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ─── Design rules ────────────────────────────────────────────────────── -->
+  <div class="phase">
+    <div class="phase-label">Key design rules</div>
+    <div class="rule-box">
+      <strong>The backend never calls the AI service directly for auth.</strong> It acts only as a pass-through proxy — it forwards the request, stores the result, and relays the response. No prompt logic lives in the backend.
+    </div>
+    <div class="rule-box" style="margin-top:8px; border-color:#16a34a;">
+      <strong>All prompt and schema logic lives in <code>ai-service/agents/</code>.</strong> Route files in <code>ai-service/routes/</code> handle HTTP concerns only (request parsing, HTTP errors). Swapping the model never requires touching route files.
+    </div>
+    <div class="rule-box" style="margin-top:8px; border-color:#7c5cd8;">
+      <strong>Model output is never trusted raw.</strong> Every model response passes through <code>parse_json_response()</code> before use, regardless of how clearly the prompt requests clean JSON.
+    </div>
+    <div class="rule-box" style="margin-top:8px; border-color:#c2410c;">
+      <strong>Image input always travels as base64.</strong> The AI service normalises URL and base64 inputs via <code>get_image_base64()</code>. Base64 is never written to the Postgres database — only the public URL (if one exists) is stored.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ─── Files table ─────────────────────────────────────────────────────── -->
+  <div class="phase">
+    <div class="phase-label">Where each piece lives</div>
+    <table>
+      <thead>
+        <tr><th>File</th><th>Role</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ai-service/agents/llm_client.py</td><td><code>get_llm_agent()</code> factory; <code>OllamaAgent</code> and <code>GraniteAgent</code> implementations</td></tr>
+        <tr><td>ai-service/agents/base.py</td><td><code>BaseAgent</code> ABC; <code>parse_json_response()</code> used by all agents</td></tr>
+        <tr><td>ai-service/agents/guiding_agent.py</td><td>Prompt construction + response parsing for the guide flow</td></tr>
+        <tr><td>ai-service/agents/validation_agent.py</td><td>Prompt construction + response parsing for the validate flow; feedback sanitisation</td></tr>
+        <tr><td>ai-service/routes/guide.py</td><td>FastAPI routes <code>/guide</code> and <code>/validate</code>; <code>get_image_base64()</code> normaliser</td></tr>
+        <tr><td>ai-service/config.py</td><td>All env vars: <code>LLM_PROVIDER</code>, <code>OLLAMA_*</code>, <code>WATSONX_*</code></td></tr>
+        <tr><td>backend/src/controllers/generate.controller.js</td><td>Forwards to AI service, persists <code>Generation</code> row for guide</td></tr>
+        <tr><td>backend/src/controllers/validate.controller.js</td><td>Forwards to AI service, persists <code>Generation</code> row for validate</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>Made with IBM Bob</footer>
+</div>
+</body>
+</html>
